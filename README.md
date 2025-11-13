@@ -4,227 +4,130 @@ A Python-based system that uses multiple Large Language Models (LLMs) to generat
 
 ## 🎯 Overview
 
-This system analyzes PDF documents and generates critical thinking questions based on specific topics. It then evaluates the quality of these questions using multiple LLMs to provide comprehensive assessments of their effectiveness in testing critical thinking abilities.
+This system analyzes PDF documents and generates critical thinking questions based on specific topics. It then evaluates the quality of these questions using both a qualitative assessment from an LLM and a suite of objective metrics from Python libraries.
 
 ## 🏗️ Architecture
 
 The system follows a multi-stage pipeline:
 
-1. **Document Processing**: Loads and chunks PDF documents
-2. **Vector Storage**: Creates embeddings and stores them in FAISS
-3. **Question Generation**: Three different LLMs generate questions
-4. **Question Evaluation**: Each LLM evaluates all generated questions
-5. **Output Processing**: Cleans and formats the results
+1.  **Document Processing**: Loads and chunks PDF documents.
+2.  **Vector Storage**: Creates embeddings and stores them in FAISS.
+3.  **Question Generation**: Multiple LLMs generate questions.
+4.  **Question Evaluation**: A dedicated LLM provides a qualitative evaluation, which is augmented by objective metrics for readability, grammar, and similarity.
+5.  **Output Processing**: Cleans and formats the results.
 
 ## 🔧 Features
 
-- **Multi-Model Question Generation**: Uses 3 different LLMs for diverse question perspectives
-- **Cross-Model Evaluation**: Each model evaluates questions from all models
-- **RAG Implementation**: Retrieves relevant context from PDF documents
-- **Critical Thinking Focus**: Questions target higher-order thinking skills (Analysis, Evaluation, Synthesis)
-- **Bloom's Taxonomy Alignment**: Evaluations reference cognitive learning levels
-- **Robust Text Processing**: Advanced regex patterns for extracting and cleaning responses
+-   **Hybrid Evaluation**: Combines qualitative LLM-based evaluation with quantitative, objective metrics.
+-   **Objective Metrics**: Calculates readability (Flesch Reading Ease, Flesch-Kincaid Grade), grammar errors, and cosine similarity to the source text.
+-   **Multi-Model Question Generation**: Uses multiple LLMs for diverse question perspectives.
+-   **RAG Implementation**: Retrieves relevant context from PDF documents.
+-   **External Configuration**: Easily configure models, chunking, and other parameters in a separate `config.py` file.
+-   **Secure API Key Management**: Uses a `.env` file to keep your API keys secure.
+-   **Command-Line Interface**: Specify the PDF file and topic directly from the command line.
 
 ## 📋 Requirements
 
 ### Dependencies
 
-```python
-langchain-community
+```
 langchain
-langchain-ollama
 langchain-groq
-faiss-cpu  # or faiss-gpu for GPU support
-PyPDF2
-groq
+FAISS-cpu
+pypdf
+langchain-community
+langchain-core
 ollama
+langchain-ollama
+python-dotenv
+py-readability-metrics
+language-tool-python
+spacy
 ```
 
 ### Installation
 
 ```bash
-pip install langchain-community langchain langchain-ollama langchain-groq faiss-cpu PyPDF2 groq
+pip install -r requirements.txt
+python -m spacy download en_core_web_md
 ```
 
 ### External Requirements
 
-1. **Ollama**: Install and run locally with `nomic-embed-text:latest` model
-2. **Groq API Key**: Obtain from Groq platform
-3. **PDF Document**: Place your PDF file in the specified path
+1.  **Ollama**: Install and run locally with the `nomic-embed-text:latest` model.
+2.  **Groq API Key**: Obtain from the Groq platform.
+3.  **PDF Document**: You will need a PDF file to analyze.
 
 ## ⚙️ Configuration
 
-### API Setup
+### 1. API Key Setup
 
-1. Replace `**api_key**` in the `llm()` function with your actual Groq API key
-2. Update the PDF file path in the `rag()` function:
-   ```python
-   loader = PyPDFLoader(r"your/path/to/document.pdf")
-   ```
+1.  In the root directory, create a file named `.env`.
+2.  Add your Groq API key to this file as follows:
+    ```
+    GROQ_API_KEY="your_groq_api_key_here"
+    ```
+    You can use the `.env.example` file as a template.
 
-### Model Configuration
+### 2. Model and System Configuration
 
-The system uses three models by default:
-- **DeepSeek R1 Distill Llama 70B**: Primary question generator
-- **Gemma2 9B IT**: Alternative question generator  
-- **OpenAI OSS 120B**: Third question generator
+All system configurations are located in the `config.py` file. You can easily customize:
+-   `GENERATOR_MODELS`: The list of LLMs used to generate questions.
+-   `EVALUATOR_MODEL`: The LLM used to evaluate the questions.
+-   `EMBEDDING_MODEL`: The model used for document embeddings.
+-   `CHUNK_SIZE` and `CHUNK_OVERLAP`: Parameters for document splitting.
 
 ## 🚀 Usage
 
-### Basic Usage
+Run the script from your terminal using the following command:
 
 ```bash
-python critical_thinking_generator.py
+python ct_quest_eva.py "path/to/your/document.pdf" "Your Topic"
 ```
 
-1. Enter your topic when prompted
-2. The system will:
-   - Generate 3 questions from each of the 3 models (9 total questions)
-   - Evaluate each set of questions using all 3 models
-   - Display formatted results
+**Example:**
 
-### Example Workflow
-
-```
-HI, KINDLY ENTER THE TOPIC BELOW:
-> attention mechanisms in neural networks
-
-[System processes PDF and generates questions...]
-[Displays questions from each model...]
-[Shows comprehensive evaluations...]
+```bash
+python ct_quest_eva.py "attention-is-all-you-need-Paper.pdf" "attention mechanisms in neural networks"
 ```
 
 ## 📊 Output Format
 
-### Generated Questions
-```
-**Question 1:** [Critical thinking question based on content]
-**Question 2:** [Critical thinking question based on content]  
-**Question 3:** [Critical thinking question based on content]
-```
+The script will output the generated questions, followed by a two-part evaluation for each set of questions:
 
-### Evaluation Results
+### 1. Qualitative Evaluation (from LLM)
 ```
 **Question Quality Analysis:**
 
-**Question 1:** [Question text]
+**Question 1:** [Restate the question]
 - **Quality Rating:** [Excellent/Good/Fair/Poor]
-- **Reasoning:** [Detailed explanation]
+- **Reasoning:** [Brief explanation]
 
-**Overall Assessment:**
-- **Strengths:** [Effectiveness analysis]
-- **Weaknesses:** [Limitation identification]
-- **Recommendations:** [Improvement suggestions]
+...
 
 **CRITICAL THINKING EFFECTIVENESS SCORE: [X/10]**
 ```
 
-## 🎨 Customization
-
-### Adding New Models
-
-```python
-def add_new_model():
-    llm4 = llm("your-model-name")
-    # Follow the same pattern as existing models
+### 2. Objective Metrics
 ```
+--- Objective Metrics ---
 
-### Modifying Question Criteria
+Question: **Question 1:** [Your question here]
+  - Readability (Flesch Reading Ease): [score]
+  - Readability (Flesch-Kincaid Grade): [score]
+  - Grammar Errors: [count]
+  - Similarity to Context: [score]
 
-Edit the `question_promtp()` function to adjust:
-- Number of questions generated
-- Question types and focus areas
-- Evaluation criteria
-- Output formatting
-
-### Changing Document Processing
-
-Modify the `rag()` function to:
-- Adjust chunk size and overlap
-- Change embedding model
-- Use different vector store backends
-
-## 🔍 Key Functions
-
-### Core Functions
-
-- `rag()`: Sets up document retrieval system
-- `llm(Model_name)`: Initializes LLM instances
-- `question_promtp()`: Creates question generation prompts
-- `evalutaion_prompt()`: Creates evaluation prompts
-
-### Utility Functions
-
-- `extract_questions_only()`: Extracts and formats questions from raw responses
-- `clean_evaluation_response()`: Processes evaluation outputs
-- `debug_extraction()`: Troubleshoots question extraction issues
-
-## 📈 Evaluation Criteria
-
-The system evaluates questions based on:
-
-1. **Critical Thinking Depth**: Higher-order thinking requirements
-2. **Bloom's Taxonomy Levels**: Cognitive complexity assessment
-3. **Content Alignment**: Adherence to source material
-4. **Question Quality**: Effectiveness in testing critical thinking
-
-## 🛠️ Troubleshooting
-
-### Common Issues
-
-1. **Missing API Key**: Ensure Groq API key is properly set
-2. **PDF Path Errors**: Verify file path is correct and accessible
-3. **Ollama Connection**: Ensure Ollama is running locally
-4. **Model Availability**: Confirm all models are accessible via Groq
-
-### Debug Mode
-
-Use the `debug_extraction()` function to troubleshoot question parsing issues:
-
-```python
-debug_questions = debug_extraction(response, "model_name")
+...
 ```
 
 ## 📁 File Structure
 
 ```
 project/
-├── critical_thinking_generator.py  # Main application
-├── attention-is-all-you-need-Paper.pdf  # Source document
-└── README.md  # This file
+├── ct_quest_eva.py             # Main application script
+├── config.py                   # System configurations
+├── requirements.txt            # Project dependencies
+├── .env.example                # Example environment file
+└── README.md                   # This file
 ```
-
-## 🎯 Use Cases
-
-- **Educational Assessment**: Generate questions for student evaluation
-- **Content Analysis**: Analyze academic papers and documents
-- **Training Development**: Create critical thinking exercises
-- **Research Tools**: Evaluate question quality across different models
-
-## 🔮 Future Enhancements
-
-- Web interface for easier interaction
-- Support for multiple document types
-- Question difficulty scaling
-- Student response evaluation
-- Performance analytics dashboard
-- Custom evaluation criteria
-
-## 📝 Notes
-
-- The system is designed for educational and research purposes
-- Question quality may vary between models
-- Evaluation scores provide relative comparison metrics
-- Results depend heavily on source document quality and relevance
-
-## 🤝 Contributing
-
-To extend the system:
-1. Add new evaluation criteria in the evaluation prompt
-2. Implement additional text processing functions
-3. Integrate new LLM providers
-4. Enhance the user interface
-
-## 📄 License
-
-This project is provided as-is for educational and research purposes.
